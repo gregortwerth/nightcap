@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {};
-require('./drinks.js');
+require(require('node:fs').existsSync(__dirname + '/dist/drinks.js') ? './dist/drinks.js' : './drinks.js');
 const drinks = window.DRINKS;
 test('Every drink has a unique, link-safe ID and a usable recipe', () => {
   assert.ok(drinks.length);
@@ -23,6 +23,20 @@ test('House variations and multi-line instructions survive', () => {
   assert.equal(lookup('martin-carajillo').ingredients.length, 6);
   assert.ok(lookup('sidecar').method.some(s => s.includes('Boston Sidecar')));
 });
-test('No private lists or notebook tracking markers', () => {
-  assert.doesNotMatch(JSON.stringify(drinks), /# At my bar|# Need|✅|\+/i);
+test('The tasting log preserves the original checkmarks and stars', () => {
+  const marks = id => drinks.find(d => d.id === id).checks;
+  assert.equal(marks('flying-frenchman'), 0);
+  assert.equal(marks('negroni'), 1);
+  assert.equal(marks('last-word'), 2);
+  assert.equal(marks('vodka'), 3);
+  for (const d of drinks) assert.ok(Number.isInteger(d.checks) && d.checks >= 0);
+});
+test('Availability includes ingredients, garnishes and alternatives', () => {
+  const get = id => drinks.find(d => d.id === id);
+  assert.ok(get('french-blonde').ingredients.some(line => line.includes('grapefruit juice +')));
+  assert.ok(get('flying-frenchman').method[0].includes('star anise+'));
+  assert.ok(get('sidecar').method[1].includes('light rum+'));
+  assert.equal(get('lovebird').method[0].split('+').length - 1, 2);
+  assert.doesNotMatch(JSON.stringify(get('last-word')), /[+]/);
+  assert.doesNotMatch(JSON.stringify(drinks), /# At my bar|# Need/i);
 });

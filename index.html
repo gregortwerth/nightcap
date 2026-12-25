@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071e19">
-  <title>Nightcap — The Cocktail Collection</title>
-  <meta name="description" content="Browse the Nightcap cocktail book by spirit, find drinks with ingredients you love, and save a short list for tonight.">
+  <title>August’s Bar — My cocktail book</title>
+  <meta name="description" content="Explore August’s personal cocktail book. See what I’ve tried, what’s on hand at my bar, and what I still need.">
   <link rel="icon" href="./mark.svg">
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./drinks.js"></script>
-  <script defer src="./app.js"></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script defer src="./drinks.js?v=2"></script>
+  <script defer src="./app.js?v=2"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -25,7 +25,7 @@
   <a class="skip" href="#menu">Skip to drinks</a>
   <header>
     <div class="wrap top">
-      <a class="brand" href="./"><img width="40" height="42" src="mark.svg" alt="">Nightcap</a>
+      <a class="brand" href="./"><img width="40" height="42" src="mark.svg" alt="">August’s Bar</a>
       <button id="saved" aria-pressed="false"><svg><use href="#heart"/></svg>Saved<span id="total"></span></button>
       <button class="gold" id="random"><svg><use href="#shuffle"/></svg>Surprise me</button>
     </div>
@@ -69,7 +69,7 @@
           <use href="#spark" transform="translate(367 225) scale(.72)"/>
         </svg>
       <div class="wrap">
-        <div class="eyebrow"><span class="star"></span>The cocktail collection</div>
+        <div class="eyebrow"><span class="star"></span>My cocktail notebook</div>
         <h1 id="headline">Find your <i>pour.</i></h1>
         <form role="search" id="search">
           <svg><use href="#lens"/></svg>
@@ -79,6 +79,23 @@
       </div>
     </section>
     <section class="wrap" id="menu" aria-labelledby="heading">
+      <section class="key" aria-label="August’s notebook filters">
+        <div class="key-set" role="group" aria-labelledby="tasting-label">
+          <h2 id="tasting-label">My tasting log</h2>
+          <div class="key-options">
+            <button data-group="taste" value="tried"><b aria-hidden="true">✓</b> Tried <span></span></button>
+            <button data-group="taste" value="new"><b aria-hidden="true">⁎</b> Not yet tried <span></span></button>
+          </div>
+        </div>
+        <div class="key-set" role="group" aria-labelledby="bar-label">
+          <h2 id="bar-label">At my bar</h2>
+          <div class="key-options">
+            <button data-group="bar" value="stocked">On hand <span></span></button>
+            <button data-group="bar" value="missing"><b aria-hidden="true">+</b> Missing or unconfirmed <span></span></button>
+          </div>
+        </div>
+        <button id="read-key" aria-haspopup="dialog"><span aria-hidden="true">i</span> My key</button>
+      </section>
       <div class="toolbar">
         <div class="chips" id="spirits" role="group" aria-label="Filter by spirit"></div>
         <button id="filters" aria-haspopup="dialog"><svg><use href="#tune"/></svg>Filters<span id="filterCount"></span></button>
@@ -99,13 +116,30 @@
     </section>
     <noscript>Turn on JavaScript to browse this collection.</noscript>
   </main>
-  <footer class="wrap"><span>Nightcap</span><a href="#menu">Back to menu</a></footer>
+  <footer class="wrap"><span>August’s Bar</span><a href="#menu">Back to menu</a></footer>
+  <dialog id="legend" aria-labelledby="key-title">
+    <button class="close" aria-label="Close key" autofocus><svg><use href="#cross"/></svg></button>
+    <div class="inner">
+      <h2 id="key-title">My notebook key</h2>
+      <p>These are my notes from behind the bar. Tap a tasting status and a bar status together to narrow the menu.</p>
+      <dl>
+        <dt>✓ &nbsp; Tried</dt><dd>I’ve tried this drink. You’ll see every checkmark from my notes, including ✓✓ and ✓✓✓.</dd>
+        <dt>⁎ &nbsp; Not yet tried</dt><dd>It’s on my list to try.</dd>
+        <dt>+ &nbsp; Missing or unconfirmed</dt><dd>I’m missing the marked item or haven’t confirmed it’s on hand. Check the recipe to see if it’s in the drink, a garnish, or a variation.</dd>
+        <dt>On hand</dt><dd>I have the items without a plus. A drink is marked on hand when the entire recipe has no plus signs.</dd>
+        <dt>♡ &nbsp; Your saved drinks</dt><dd>Hearts are your own picks, saved in this browser. They don’t change my notes.</dd>
+      </dl>
+      <button class="green" id="done-key">Back to the menu</button>
+    </div>
+  </dialog>
   <dialog id="refine" aria-labelledby="refine-title">
     <button class="close" aria-label="Close filters"><svg><use href="#cross"/></svg></button>
     <form id="refine-form">
       <h2 id="refine-title">Filters</h2>
       <label>Spirit or category<select id="category"></select></label>
       <label>Preparation<select id="method"><option value="">Any method</option><option>Shaken</option><option>Stirred</option><option>Blended</option><option>Muddled</option></select></label>
+      <label>My checkmarks<select id="marks"><option value="">Any number</option><option value="0">* Not yet tried</option><option value="1">✓ One check</option><option value="2">✓✓ Two checks</option><option value="3">✓✓✓ Three checks</option></select></label>
+      <label class="check"><input type="checkbox" id="originals">August originals only</label>
       <label class="check"><input type="checkbox" id="simple">Up to 4 listed ingredients</label>
       <div class="actions"><button type="button" id="clearFilters">Clear filters</button><button type="submit" class="green">Apply filters</button></div>
     </form>

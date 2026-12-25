@@ -5,10 +5,20 @@ const byId = new Map(all.map(d => [d.id, d]));
 const categories = [...new Set(all.map(d => d.category))].sort();
 const storageKey = 'nightcap.saved.v1';
 const query = $('#query'), recipe = $('#recipe'), filters = $('#refine');
-const state = { category: '', method: '', simple: false, saved: false };
-const featured = ['negroni','last-word','old-fashioned','mezcal-margarita','mojito',
-  'pink-lady-vintage','dry-martini','tequila-sunrise','manhattan','flying-frenchman',
-  'ballet-russe','sidecar','persephone-s-garden-august-original','zero-gravity','mint-julep','division-bell'];
+const defaults = { category:'', method:'', simple:false, taste:'', bar:'', marks:'', originals:false };
+const state = { ...defaults, saved:false };
+const keyButtons = [...document.querySelectorAll('[data-group]')];
+const flags = new Map(all.map(d => {
+  const count = lines => lines.reduce((n,line) => n + line.split('+').length - 1, 0);
+  const ingredients = count(d.ingredients), preparation = count(d.method);
+  return [d.id, {ingredients, preparation, total:ingredients + preparation}];
+}));
+const isOriginal = d => d.name.includes('(August Original)');
+const tasting = d => d.checks ? 'tried' : 'new';
+const stock = d => flags.get(d.id).total ? 'missing' : 'stocked';
+const featured = ['persephone-s-garden-august-original','last-word','old-fashioned','flying-frenchman','mojito',
+  'pink-lady-vintage','dry-martini','tequila-sunrise','manhattan','alpine-bird-august-original',
+  'ballet-russe','sidecar','negroni','zero-gravity','mint-julep','division-bell','mezcal-margarita','twilight-mirage-august-original'];
 const techniques = {Shaken: /\bshake[n]?\b/i, Stirred: /\bstir(red)?\b/i,
   Blended: /\bblend(ed)?\b/i, Muddled: /\bmuddle[d]?\b/i};
 const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g,'')
@@ -58,16 +68,39 @@ const descriptions = {
   'tequila-sunrise':'Tequila, orange juice, grenadine', 'dry-martini':'Gin or vodka, dry vermouth'
 };
 function summary(d) {
-  const names=d.ingredients.slice(0,3).map(s=>s.replace(/^[\d.\/–-]+\s*(oz\.?|ounces?|g|ml|tsp|tbsp|dash(?:es)?|drops?|slices?|cups?|sprigs?|whole|bar ?spoons?)?\s+(?:of )?/i,'').replace(/ \(.*/,''));
+  const names=d.ingredients.slice(0,3).map(s=>s.replaceAll('+','').trim().replace(/^[\d.\/–-]+\s*(oz\.?|ounces?|g|ml|tsp|tbsp|dash(?:es)?|drops?|slices?|cups?|sprigs?|whole|bar ?spoons?)?\s+(?:of )?/i,'').replace(/ \(.*/,''));
   const line=names.join(', ');
   return descriptions[d.id] || line[0].toUpperCase()+line.slice(1);
 }
 function heartLabel(d) { return saved.has(d.id) ? 'Remove '+d.name+' from saved' : 'Save '+d.name; }
+function tasteBadge(d) {
+  const symbol = d.checks ? '✓'.repeat(d.checks) : '⁎';
+  const label = d.checks ? 'Tried' : 'Not yet tried';
+  return `<span class="taste ${tasting(d)}"><b aria-hidden="true">${symbol}</b> ${label}${d.checks>1 ? '<span class="sr-only"> ('+d.checks+' checks)</span>' : ''}</span>`;
+}
+function barBadge(d) {
+  const f=flags.get(d.id);
+  const label = !f.total ? 'On hand' : f.ingredients ? 'Missing or unconfirmed' : 'See prep notes';
+  return `<span class="stock ${stock(d)}">${f.total ? '<b aria-hidden="true">+</b> ' : ''}${label}</span>`;
+}
+function marked(line) {
+  return escapeText(line).replace(/ *[+]/g, '<strong class="plus" aria-label="Missing or unconfirmed" title="Missing or unconfirmed">+</strong>');
+}
+function stockNote(d) {
+  const f=flags.get(d.id);
+  if (!f.total) return '<p class="bar-note stocked">Everything is on hand at my bar.</p>';
+  const msg = f.ingredients ? 'I’m missing the marked items or haven’t confirmed I have them.'
+    : 'I have the listed ingredients. Check the marked items in the preparation notes.';
+  return `<p class="bar-note missing"><b>+ Missing or unconfirmed</b> ${msg}</p>`;
+}
 function card(d) {
   return `<article data-id="${d.id}">
-    <button class="open" aria-label="View ${escapeText(d.name)}">${artwork(d)}
-      <span class="card-text"><span class="category">${escapeText(d.category)}</span>
-      <span class="name">${escapeText(d.name)}</span><span class="notes">${escapeText(summary(d))}</span></span>
+    <button class="open" aria-label="View ${escapeText(d.name)}" aria-describedby="status-${d.id}">${artwork(d)}
+      <span class="card-text"><span class="category">${escapeText(d.category)}${isOriginal(d) ? " · August Original" : ""}</span>
+      <span class="name">${escapeText(d.name.replace(' (August Original)',''))}</span>
+      <span class="notes">${escapeText(summary(d))}</span>
+      </span>
+      <span class="status" id="status-${d.id}">${tasteBadge(d)}${barBadge(d)}</span>
     </button>
     <button class="heart" aria-label="${escapeText(heartLabel(d))}" aria-pressed="${saved.has(d.id)}">${icon('heart')}</button>
   </article>`;
@@ -81,22 +114,57 @@ function sortDrinks(a,b) {
     default: return (featured.indexOf(a.id)+1 || Infinity)-(featured.indexOf(b.id)+1 || Infinity) || name;
   }
 }
+// Keep shareable notebook filters in the URL. Personal saves and search text stay local.
+function readKey() {
+  const params = new URLSearchParams(location.search);
+  for (const group of ['taste','bar']) {
+    const value = params.get(group);
+    state[group] = keyButtons.some(b=>b.dataset.group===group && b.value===value) ? value : '';
+  }
+  const marks = params.get('checks');
+  state.marks = ['0','1','2','3'].includes(marks) ? marks : '';
+  if (state.marks) state.taste = state.marks==='0' ? 'new' : 'tried';
+  state.originals = params.get('originals')==='yes';
+}
+function writeKey() {
+  const url = new URL(location.href);
+  for (const [key,value] of Object.entries({taste:state.taste,bar:state.bar,checks:state.marks,originals:state.originals?'yes':''})) {
+    if (value) url.searchParams.set(key,value);
+    else url.searchParams.delete(key);
+  }
+  if (url.href!==location.href) history.replaceState(history.state,'',url);
+}
 function render() {
+  writeKey();
   const words=normalize(query.value).split(' ').filter(Boolean);
-  visible=all.filter(d => (!state.saved || saved.has(d.id)) &&
+  const matches=all.filter(d => (!state.originals || isOriginal(d)) && (!state.saved || saved.has(d.id)) &&
     (!state.category || d.category===state.category) &&
     (!state.simple || d.ingredients.length<=4) &&
     (!state.method || techniques[state.method].test(d.method[0])) &&
-    words.every(w=>searchText.get(d.id).split(' ').some(token=>token.startsWith(w)))).sort(sortDrinks);
+    words.every(w=>searchText.get(d.id).split(' ').some(token=>token.startsWith(w))));
+  // Count each option with the other group applied, so counts reflect possible results.
+  const tasteMatch = d => (!state.taste || tasting(d)===state.taste)
+    && (state.marks==='' || d.checks===Number(state.marks));
+  const barMatch = d => !state.bar || stock(d)===state.bar;
+  for (const button of keyButtons) {
+    const group = button.dataset.group;
+    const count = matches.filter(d => group==='taste'
+      ? barMatch(d) && tasting(d)===button.value
+      : tasteMatch(d) && stock(d)===button.value).length;
+    button.setAttribute('aria-pressed', state[group]===button.value);
+    button.querySelector('span').textContent=count;
+  }
+  visible=matches.filter(d=>tasteMatch(d) && barMatch(d)).sort(sortDrinks);
   $('#erase').hidden=!query.value;
   $('#random').disabled=!visible.length;
   $('#saved').setAttribute('aria-pressed',state.saved);
   $('#total').textContent=saved.size ? '('+saved.size+')' : '';
   document.querySelectorAll('.chips button').forEach(b=>b.setAttribute('aria-pressed',b.value===state.category));
-  const n=Number(state.simple)+Number(!!state.method)+Number(!!state.category);
+  const n=Number(state.originals)+Number(state.marks!=='' || !!state.taste)+Number(!!state.bar)+Number(state.simple)+Number(!!state.method)+Number(!!state.category);
   $('#filterCount').textContent=n || '';
   $('#filters').classList.toggle('active',n>0);
-  const title=state.saved?'Saved':words.length?'Results':state.category||n?'Cocktails':'All cocktails';
+  const title=state.saved?'Saved':words.length?'Results':state.originals?'Originals':
+    state.marks && state.marks!=='0' ? '✓'.repeat(Number(state.marks))+' Tried' : n?'Cocktails':'All cocktails';
   $('#heading').innerHTML=title+'<span>('+visible.length+')</span>';
   $('#results').innerHTML=visible.map(card).join('');
   $('.empty').hidden=!!visible.length;
@@ -126,8 +194,9 @@ function show(d) {
   current=d;
   $('#detail').innerHTML=artwork(d)+`<div class="inner">
     <span class="category">${escapeText(d.category)}</span><h2 id="drink-name">${escapeText(d.name)}</h2>
-    <h3>Ingredients</h3><ul>${d.ingredients.map(s=>'<li>'+escapeText(s)+'</li>').join('')}</ul>
-    <h3>Preparation</h3>${d.method.map(s=>'<p>'+escapeText(s)+'</p>').join('')}</div>`;
+    <div class="details-key">${tasteBadge(d)}${stockNote(d)}</div>
+    <h3>Ingredients</h3><ul>${d.ingredients.map(s=>'<li><span>'+marked(s)+'</span></li>').join('')}</ul>
+    <h3>Preparation</h3>${d.method.map(s=>'<p>'+marked(s)+'</p>').join('')}</div>`;
   updateKeep();
   if (!recipe.open) recipe.showModal();
   recipe.scrollTop=0;
@@ -154,7 +223,7 @@ recipe.onclose=()=>{
   }
 };
 window.addEventListener('popstate',route);
-for (const dialog of [recipe,filters]) {
+for (const dialog of [recipe,filters,$('#legend')]) {
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
     const r=dialog.getBoundingClientRect();
@@ -181,7 +250,7 @@ for(const view of ['cards','rows']) {
   };
 }
 function reset(savedOnly) {
-  Object.assign(state,{category:'',method:'',simple:false,saved:savedOnly});
+  Object.assign(state,defaults,{saved:savedOnly});
   query.value='';$('#spirits').scrollLeft=0;render();
 }
 $('#saved').onclick=()=>reset(!state.saved);
@@ -193,15 +262,29 @@ for (const category of ['', 'Gin','Whiskey','Rum','Tequila','Vodka','Mezcal','Br
   $('#spirits').append(button);
 }
 for (const category of ['',...categories]) $('#category').add(new Option(category||'All spirits',category));
+$('#read-key').onclick=()=>$('#legend').showModal();
+$('#done-key').onclick=()=>$('#legend').close();
+for (const button of keyButtons) {
+  button.onclick=()=>{
+    const group = button.dataset.group;
+    if (group==='taste') state.marks='';
+    state[group]=state[group]===button.value ? '' : button.value;
+    render();
+  };
+}
 $('#filters').onclick=()=>{
+  $('#marks').value=state.marks;$('#originals').checked=state.originals;
   $('#category').value=state.category;$('#method').value=state.method;$('#simple').checked=state.simple;
   filters.showModal();
 };
 $('#refine-form').onsubmit=e=>{
   e.preventDefault();
-  Object.assign(state,{category:$('#category').value,method:$('#method').value,simple:$('#simple').checked});
+  const marks=$('#marks').value;
+  if (marks!==state.marks) state.taste=marks===''?'':marks==='0'?'new':'tried';
+  Object.assign(state,{marks, originals:$('#originals').checked, category:$('#category').value,method:$('#method').value,simple:$('#simple').checked});
   filters.close();render();
 };
-$('#clearFilters').onclick=()=>{Object.assign(state,{category:'',method:'',simple:false});filters.close();render();};
+$('#clearFilters').onclick=()=>{Object.assign(state,defaults);filters.close();render();};
+readKey();
 render();
 route();

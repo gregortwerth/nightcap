@@ -198,3 +198,97 @@ li::before{content:"";width:6px;height:6px;background:#b88742;transform:rotate(4
   .views button{width:30px}
   #sort{width:78px}
 }
+
+/* August's notebook. The tasting and inventory filters are independent. */
+.brand{white-space:nowrap}
+.key{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0 20px;border-bottom:1px solid var(--rule)}
+.key-set,.key-options{display:flex;align-items:center;gap:16px}
+.key-set h2{font-size:1.45rem;white-space:nowrap}
+.key-options{gap:8px}
+.key-options button{font-size:.92rem;border:1px solid transparent;min-height:42px;font-weight:500;padding:0 14px;gap:7px;line-height:1.28}
+.key-options button span{font-weight:600;font-variant-numeric:tabular-nums}
+.key-options button b,.status b,.taste b{font-size:1.1rem;line-height:1}
+[value="tried"],[value="stocked"]{--accent:#1a573f;--light:#e2ecde}
+[value="new"]{--accent:#524674;--light:#ebe7f3}
+[value="missing"]{--accent:#893e1e;--light:#f8e5d5}
+.key-options button{color:var(--accent);background:var(--light)}
+.key-options button:hover{border-color:var(--accent)}
+.key-options button[aria-pressed=true]{background:var(--accent);color:white}
+#read-key{font-weight:500;white-space:nowrap}
+#read-key span{font:italic bold 1rem/1.18 var(--serif);width:21px;height:21px;border:1.5px solid;border-radius:50%}
+#read-key:hover{text-decoration:underline}
+.toolbar{padding:18px 0}
+.summary{padding:17px 0}
+.status{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;justify-content:space-between;
+  font-size:.85rem;line-height:1.4;font-weight:550;margin:auto 18px 0;padding:13px 0;border-top:1px solid var(--rule)}
+.stock,.taste{display:inline-flex;gap:5px;align-items:center}
+.tried,.stocked{color:#226145}
+.new{color:#5b4d7b}
+.missing{color:#943e1d}
+.card-text{min-height:0;padding:16px 18px}
+.rows .open{display:grid;grid-template-columns:104px 1fr;grid-template-rows:1fr auto;align-items:start}
+.rows .art{grid-row:1/3}
+.rows .status{grid-column:2;align-self:end;margin:0 16px}
+#legend h2{margin:0 30px 14px 0}
+dl{margin:16px 0 24px}
+dt{font-weight:600;margin-top:12px}
+dd{margin:3px 0;color:var(--muted)}
+#drink-name{margin-bottom:12px}
+.details-key .taste{font-weight:bold;margin-bottom:10px}
+.bar-note{background:#e7efdf;border-radius:10px;font-size:.95rem;line-height:1.45;padding:12px 14px}
+.bar-note.missing,.plus{background:#fae6d4;color:#843916}
+.bar-note b{display:block;margin-bottom:3px}
+.plus{display:inline-block;margin-left:4px;vertical-align:baseline;border-radius:50%;width:1.23em;text-align:center;line-height:1.23}
+#refine-form label{margin:14px 0}
+#refine-form select{padding:10px 34px 10px 12px}
+@media(max-width:1240px){
+  .key-set{align-items:start;flex-direction:column;gap:10px}
+  .key-options button{padding:0 12px}
+}
+@media(max-width:940px){
+  .key{display:grid;grid-template-columns:auto 1fr;gap:12px 20px;position:relative}
+  .key-set{display:contents}
+  .key-set h2{font-size:1.2rem}
+  #read-key{position:absolute;right:0;top:20px}
+}
+@media(max-width:680px){
+  .brand{font-size:1.56rem}
+  .top{gap:11px}
+  .key{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:16px 0}
+  .key-set{display:flex;gap:8px}
+  .key-set h2{font-size:1.3rem}
+  .key-options{width:100%;gap:7px}
+  .key-options button{font-size:.86rem;padding:0 9px;gap:5px;flex:auto}
+  #read-key{top:6px;font-size:.875rem}
+  .key-options [value="stocked"]{white-space:nowrap}
+  .card-text{padding:13px}
+  .status,.rows .status{margin:0 12px 0;padding:10px 0;gap:5px 9px;font-size:.81rem}
+  #results:not(.rows) .status{margin-top:auto;flex-direction:column;align-items:flex-start;min-height:64px}
+  .rows .open{grid-template-columns:80px 1fr}
+  .rows .card-text{padding:14px 42px 12px 12px}
+  .category{line-height:1.4;letter-spacing:.065em}
+  .toolbar{padding:14px 0}
+  .summary{padding:13px 0}
+}
+@media(max-width:400px){
+  .brand{font-size:1.42rem;letter-spacing:-1px;gap:4px}
+  .brand img{width:25px}
+  .top{gap:10px}
+  #random{padding:0 11px}
+  #random svg{display:none}
+  .key-options button{font-size:.825rem;padding:0 8px}
+}
+@media(max-width:345px){
+  .brand{font-size:1.28rem}
+  .brand img{width:20px}
+  #saved,#random{font-size:.8rem}
+  .key-options button{padding:0 6px;gap:4px}
+  .key-options [value="missing"]{text-align:left}
+  .key-options [value="missing"] span{padding-right:3px}
+}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(min-width:941px) and (max-width:1020px){
+  .key{gap:12px}
+  .key-options button{font-size:.85rem;padding:0 10px}
+}
